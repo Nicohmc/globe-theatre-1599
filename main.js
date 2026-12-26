@@ -8,6 +8,7 @@ import { makeWater } from './water.js';
 import { makePost } from './post.js';
 import { makeTouch, isTouch } from './touch.js';
 import { makeMap } from './map.js';
+import { makeGuide } from './guide.js';
 import { makeQuality } from './quality.js';
 import { makeAudio } from './audio.js';
 import { sunFog, makeSmoke, makeDust } from './effects.js';
@@ -122,7 +123,7 @@ addEventListener('pointermove', e => {
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize); resize();
 
-let chart;
+let chart, guide;
 let expo = .5, light, clock = null, growGrass = () => {}, clearGrass = () => {}, water = null, grassMeshes = [], lantern;
 /** 眼睛適應：暗處提高曝光、亮處降低 */
 function adapt(dt) { const l = light.at(P.pos.x, P.eyeY + EYE, P.pos.z), want = THREE.MathUtils.clamp(.56 / Math.pow(l + .12, .55), .46, 1.6); expo = dt ? THREE.MathUtils.damp(expo, want, 2.2, dt) : want; renderer.toneMappingExposure = expo; }
@@ -146,7 +147,7 @@ function frame(now) {
   const v = (keys.has('ShiftLeft') || keys.has('ShiftRight') || touch.run ? RUN : WALK) / Math.max(1, Math.hypot(f + touch.f, s)), S = Math.sin(P.yaw), C = Math.cos(P.yaw);
   const fw = f + touch.f; step(dt, (s * C - fw * S) * v, (-fw * C - s * S) * v, keys.has('Space') || touch.jump);
   P.eyeY = Math.abs(P.pos.y - P.eyeY) > 1 ? P.pos.y : THREE.MathUtils.damp(P.eyeY, P.pos.y, 14, dt);
-  sound?.update(dt, P.speed); adapt(dt); draw(); chart?.update();
+  sound?.update(dt, P.speed); guide?.update(dt); adapt(dt); draw(); chart?.update();
   if (++fc && now - ft > 500) { $('fps').textContent = Math.round(fc * 1000 / (now - ft)) + ' FPS'; fc = 0; ft = now; }
 }
 /** 自動走路測試：用真正的移動與碰撞程式走完路線 */
@@ -234,6 +235,7 @@ for (const p of data.props) {
 renderer.shadowMap.needsUpdate = true;
 for (const s of data.spots) { const b = document.createElement('button'); b.textContent = s.name; b.onclick = () => { go(s); b.blur(); if (body.contains('touch')) lock(); }; $('menu').insertBefore(b, $('src')); }
 go(data.spots[0]); applyQuality(quality); draw(); ready = true; $('start').classList.add('ready'); $('st').textContent = isTouch ? '點這裡開始' : '點這裡開始走動';
-chart = makeMap($('mapc'), $('mapname'), P, await fetch('map.json').then(r => r.json())); chart.update();
-window.app = { touch, quality, post, chart, sound, set clock(v) { clock = v; }, near, water, scene, adapt, light, THREE, P, go, step, walk, draw, data, renderer, camera, groundAt };
+guide = makeGuide({ P, go, scene, $, onMove: () => { if (body.contains('touch')) lock(); } });
+chart = makeMap($('mapc'), $('mapname'), P, await fetch('map.json').then(r => r.json()), guide); chart.update();
+window.app = { guide, touch, quality, post, chart, sound, set clock(v) { clock = v; }, near, water, scene, adapt, light, THREE, P, go, step, walk, draw, data, renderer, camera, groundAt };
 renderer.setAnimationLoop(frame);

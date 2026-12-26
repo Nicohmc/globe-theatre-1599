@@ -1,6 +1,6 @@
 // 右上角平面地圖：在劇院內顯示劇院平面（依樓層），在外面顯示周邊街道。兩張都是北方朝上。
 const INK = '#3b2c1c', PAPER = '#eadfc4', FONT = '"PingFang TC","Noto Sans TC",sans-serif';
-export function makeMap(canvas, title, P, d) {
+export function makeMap(canvas, title, P, d, guide) {
   const W = 280, H = 240, dpr = Math.min(2, window.devicePixelRatio || 1); canvas.width = W * dpr; canvas.height = H * dpr;
   const g = canvas.getContext('2d'), t = d.globe, A = t.az * Math.PI / 180, S = Math.sin(A), C = Math.cos(A), h = Math.PI / t.n;
   const sheet = draw => { const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = PAPER; x.fillRect(0, 0, W, H); x.lineJoin = 'round'; x.lineCap = 'round'; draw(x); return c; };
@@ -39,11 +39,12 @@ export function makeMap(canvas, title, P, d) {
   });
 
   const LV = ['第一層', '第二層', '第三層']; let label = '', inside = false;
-  function indoors(x, z) { const n = -z, u = x * S + n * C, v = x * C - n * S, r = Math.hypot(u, v), a = Math.atan2(v, u), f = ((a + h) % (2 * h) + 2 * h) % (2 * h) - h, m = inside ? .25 : 0; if (r * Math.cos(f) < ao + m) return true; const b = Math.abs(a) - t.turret * Math.PI / 180; return r * Math.cos(b) < ao + 3.2 && r * Math.cos(b) > 0 && Math.abs(r * Math.sin(b)) < 2.3; }
+  function indoors(x, z, plain) { const n = -z, u = x * S + n * C, v = x * C - n * S, r = Math.hypot(u, v), a = Math.atan2(v, u), f = ((a + h) % (2 * h) + 2 * h) % (2 * h) - h, m = inside && !plain ? .25 : 0; if (r * Math.cos(f) < ao + m) return true; const b = Math.abs(a) - t.turret * Math.PI / 180; return r * Math.cos(b) < ao + 3.2 && r * Math.cos(b) > 0 && Math.abs(r * Math.sin(b)) < 2.3; }
   return { get inside() { return inside; }, get label() { return label; }, update() {
     const { x, y, z } = P.pos; inside = indoors(x, z); const l = y > 6.2 ? 2 : y > 3.2 ? 1 : 0, p = inside ? [cx + x * k, cy + z * k] : Q(x, -z);
     const now = inside ? `環球劇院・${LV[l]}` : '劇院周邊街道'; if (now !== label) { label = now; title.textContent = now; canvas.setAttribute('aria-label', `平面地圖：${now}`); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(inside ? theatre[l] : street, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (guide?.on) for (const s of guide.stops) { const [e, n, z] = s.at, sl = z > 6.2 ? 2 : z > 3.2 ? 1 : 0, here = indoors(e, -n, true); if (here !== inside || (inside && sl !== l)) continue; const [a, b] = inside ? [cx + e * k, cy - n * k] : Q(e, n), r = s === guide.current ? 6 : 4; g.beginPath(); g.moveTo(a, b - r); g.lineTo(a + r, b); g.lineTo(a, b + r); g.lineTo(a - r, b); g.closePath(); g.fillStyle = guide.seen.has(s.id) ? '#f3ead6' : '#e6b030'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke(); }
     g.save(); g.translate(Math.min(W - 6, Math.max(6, p[0])), Math.min(H - 6, Math.max(6, p[1]))); g.rotate(-P.yaw);
     g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 30, -Math.PI / 2 - .55, -Math.PI / 2 + .55); g.closePath(); g.fillStyle = 'rgba(176,32,22,.18)'; g.fill();
     g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 7); g.lineTo(0, 3.5); g.lineTo(-6, 7); g.closePath(); g.fillStyle = '#b02016'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); g.restore();

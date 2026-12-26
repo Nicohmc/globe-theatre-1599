@@ -9,7 +9,8 @@ canvas{display:block}body>canvas{touch-action:none}html,body{overscroll-behavior
 #menu{position:fixed;top:16px;left:16px;width:210px;max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border-radius:6px;padding:12px}
 #menu h1{font:600 18px/1.3 "Songti TC","Noto Serif TC",serif;margin:0 0 8px}
 #menu button{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-top:1px solid #ffffff1c;padding:6px 4px;font:inherit;font-size:15px;cursor:pointer}
-#menu #mute,#menu #qual{border:1px solid var(--line);border-radius:4px;text-align:center;margin-bottom:8px}
+#menu #tour{background:#d9a93f;color:#201a14;border-color:#d9a93f;font-weight:600}#menu #tour:hover,#menu #tour:focus-visible{background:#edc264}
+#menu #mute,#menu #qual,#menu #guide,#menu #tour{border:1px solid var(--line);border-radius:4px;text-align:center;margin-bottom:6px;padding:4px}
 #menu button:hover,#menu button:focus-visible{background:#ffffff1f;outline:none}
 #start{position:fixed;inset:auto 0 32px;margin:auto;width:max-content;max-width:90vw;background:var(--bg);border:1px solid var(--line);color:inherit;border-radius:6px;padding:12px 22px;font:inherit;cursor:pointer;text-align:center}
 #start b{display:block;font-size:18px}
@@ -21,6 +22,11 @@ canvas{display:block}body>canvas{touch-action:none}html,body{overscroll-behavior
 #map small{display:block;font-size:11px;line-height:1.5;opacity:.8;padding:2px 4px 0}#src{margin:10px 4px 2px;font-size:13px;line-height:1.6;}#src a{color:#e6bd6a}
 #map canvas{width:100%;height:auto;border-radius:3px}
 #fps{position:fixed;right:12px;bottom:10px;font-size:13px;color:#222;background:#fff8;border-radius:4px;padding:0 8px}
+#card{position:fixed;right:16px;bottom:44px;width:min(400px,40vw);max-height:calc(100vh - 380px);min-height:0;overflow:auto;background:#f3ead6f5;color:#2c2116;border-radius:6px;padding:14px 18px 12px;box-shadow:0 4px 24px #0006}
+#card[hidden]{display:none}#card.folded{width:auto;max-width:40vw}.head{display:flex;align-items:baseline;gap:12px;justify-content:space-between}#card h2{font:600 20px/1.35 "Songti TC","Noto Serif TC",serif;margin:0}.num{font-size:13px;color:#6b573b;white-space:nowrap}
+#card p{margin:8px 0 10px;font-size:16px;line-height:1.75}#card ul{list-style:none;margin:0;padding:8px 0 0;border-top:1px solid #cdbd98}#card li{display:flex;gap:8px;margin:5px 0;font-size:14px;line-height:1.55}.ev{flex:0 0 66px;height:22px;line-height:22px;text-align:center;border-radius:3px;font-size:12px;font-weight:600}.evA{background:#2f6146;color:#fff}.evB{background:#e0b650;color:#2c2116}.evC{background:none;color:#6b4a2a;box-shadow:inset 0 0 0 1px #a08560}
+.bar{display:flex;gap:8px;margin-top:10px}.bar button{flex:1;white-space:nowrap;background:none;border:1px solid #a08560;border-radius:4px;color:inherit;font:inherit;font-size:14px;padding:4px 8px;cursor:pointer}.bar button:hover,.bar button:focus-visible{background:#dccba4;outline:none}
+.touch #card{right:auto;left:calc(16px + env(safe-area-inset-left));top:calc(76px + env(safe-area-inset-top));bottom:auto;width:min(380px,56vw);max-height:42vh}.touch .bar button{min-height:44px}.touch.menuopen #card{display:none}
 #menubtn,#stick,#jump{display:none}
 .touch #menubtn{display:block;position:fixed;top:calc(16px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));min-width:72px;height:48px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:17px;z-index:3}
 .touch #menu{display:none;top:calc(72px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));width:250px;max-height:calc(100dvh - 96px);z-index:3;-webkit-overflow-scrolling:touch}
@@ -34,9 +40,10 @@ canvas{display:block}body>canvas{touch-action:none}html,body{overscroll-behavior
 .locked #menu,.locked #start{display:none}.locked #cross{display:block}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script></head>
-<body><button id="menubtn" aria-expanded="false" aria-controls="menu">選單</button><nav id="menu" aria-label="快速傳送"><h1>1599 環球劇院</h1><button id="mute" aria-pressed="false">聲音：開（M）</button><button id="qual">畫質：自動</button><p id="src">推測復原，非確定原貌。<br><a href="credits.html" target="_blank" rel="noopener">素材來源與授權</a></p></nav>
-<button id="start"><b id="st">載入中…</b><i id="bar" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100"><i></i></i><span class="keys">↑↓ 或 W S 前進後退・←→ 或 A D 轉向・按住 Option 或滑鼠轉視角<br>Q E 橫移・Shift 快走・空白鍵跳・Esc 叫出選單</span><span class="keys-touch">左下搖桿：上下走路、左右轉向，推到底外面是快走<br>其他地方滑動：轉視角</span></button>
+<body><button id="menubtn" aria-expanded="false" aria-controls="menu">選單</button><nav id="menu" aria-label="快速傳送"><h1>1599 環球劇院</h1><button id="mute" aria-pressed="false">聲音：開（M）</button><button id="qual">畫質：自動</button><button id="guide" aria-pressed="true">解說：開</button><button id="tour">開始導覽（N）</button><p id="src">推測復原，非確定原貌。<br><a href="credits.html" target="_blank" rel="noopener">素材來源與授權</a></p></nav>
+<button id="start"><b id="st">載入中…</b><i id="bar" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100"><i></i></i><span class="keys">↑↓ 或 W S 前進後退・←→ 或 A D 轉向・按住 Option 或滑鼠轉視角<br>Q E 橫移・Shift 快走・空白鍵跳・Esc 叫出選單<br>走近金色標記看解說・N 下一站・B 上一站・F 收起解說</span><span class="keys-touch">左下搖桿：上下走路、左右轉向，推到底外面是快走<br>其他地方滑動：轉視角</span></button>
 <figure id="map"><figcaption id="mapname"></figcaption><canvas id="mapc" role="img"></canvas><small>街道資料 © OpenStreetMap 貢獻者</small></figure>
+<section id="card" aria-live="polite" hidden></section>
 <div id="stick" aria-hidden="true"><i></i></div><button id="jump">跳</button>
 <div id="cross"></div><div id="fps"></div><script>
 { const fail = window.loadFail = m => { const s = document.getElementById('start'); if (s.classList.contains('ready')) return; s.classList.add('fail'); document.getElementById('st').textContent = m; };
