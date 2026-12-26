@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="環球劇院"><link rel="apple-touch-icon" href="icon.jpg">
+<title>1599 環球劇院</title><meta name="description" content="在瀏覽器裡走進 1599 年第一代莎士比亞環球劇院，一路走到泰晤士河。"><link rel="icon" href="data:,">
+<style>
+:root{--ink:#f3ead6;--bg:#201a14e0;--line:#8d7650}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#b9c4c8;color:var(--ink);font:16px/1.6 "PingFang TC","Noto Sans TC",sans-serif}
+canvas{display:block}body>canvas{touch-action:none}html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#menu{position:fixed;top:16px;left:16px;width:210px;max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border-radius:6px;padding:12px}
+#menu h1{font:600 18px/1.3 "Songti TC","Noto Serif TC",serif;margin:0 0 8px}
+#menu button{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-top:1px solid #ffffff1c;padding:6px 4px;font:inherit;font-size:15px;cursor:pointer}
+#menu #mute,#menu #qual{border:1px solid var(--line);border-radius:4px;text-align:center;margin-bottom:8px}
+#menu button:hover,#menu button:focus-visible{background:#ffffff1f;outline:none}
+#start{position:fixed;inset:auto 0 32px;margin:auto;width:max-content;max-width:90vw;background:var(--bg);border:1px solid var(--line);color:inherit;border-radius:6px;padding:12px 22px;font:inherit;cursor:pointer;text-align:center}
+#start b{display:block;font-size:18px}
+#bar{display:block;height:4px;margin:8px 0;background:#ffffff26;border-radius:2px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#d9a93f;transition:width .25s}
+#start.ready #bar{display:none}#start:not(.ready){cursor:default}#start.fail{border-color:#c8553d}
+#cross{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:#fff9;display:none}
+#map{position:fixed;top:16px;right:16px;width:min(280px,32vw);margin:0;background:var(--bg);border-radius:6px;padding:6px;pointer-events:none}
+#map figcaption{font-size:14px;line-height:1.4;padding:0 4px 4px}
+#map small{display:block;font-size:11px;line-height:1.5;opacity:.8;padding:2px 4px 0}#src{margin:10px 4px 2px;font-size:13px;line-height:1.6;}#src a{color:#e6bd6a}
+#map canvas{width:100%;height:auto;border-radius:3px}
+#fps{position:fixed;right:12px;bottom:10px;font-size:13px;color:#222;background:#fff8;border-radius:4px;padding:0 8px}
+#menubtn,#stick,#jump{display:none}
+.touch #menubtn{display:block;position:fixed;top:calc(16px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));min-width:72px;height:48px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:17px;z-index:3}
+.touch #menu{display:none;top:calc(72px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));width:250px;max-height:calc(100dvh - 96px);z-index:3;-webkit-overflow-scrolling:touch}
+.touch.menuopen #menu{display:block}.touch #menu button{min-height:44px;font-size:17px}
+.touch #map{width:min(260px,30vw);top:calc(16px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right))}
+.touch #fps{display:none}.touch #start{bottom:calc(32px + env(safe-area-inset-bottom))}.touch.playing #start:not(.fail){display:none}
+.touch.playing #stick{display:block;position:fixed;width:124px;height:124px;margin:-62px;border-radius:50%;background:#201a1466;border:2px solid #f3ead688;opacity:.55;pointer-events:none}
+.touch #stick.on{opacity:1}.touch #stick.run{border-color:#e0a93c}#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#f3ead6d0}#stick.run i{background:#e0a93c}
+.touch.playing #jump{display:block;position:fixed;right:calc(28px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;background:#201a1499;border:2px solid #f3ead688;color:inherit;font:inherit;font-size:18px;touch-action:none}
+.keys-touch{display:none}.touch .keys-touch{display:inline}.touch .keys{display:none}
+.locked #menu,.locked #start{display:none}.locked #cross{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script></head>
+<body><button id="menubtn" aria-expanded="false" aria-controls="menu">選單</button><nav id="menu" aria-label="快速傳送"><h1>1599 環球劇院</h1><button id="mute" aria-pressed="false">聲音：開（M）</button><button id="qual">畫質：自動</button><p id="src">推測復原，非確定原貌。<br><a href="credits.html" target="_blank" rel="noopener">素材來源與授權</a></p></nav>
+<button id="start"><b id="st">載入中…</b><i id="bar" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100"><i></i></i><span class="keys">↑↓ 或 W S 前進後退・←→ 或 A D 轉向・按住 Option 或滑鼠轉視角<br>Q E 橫移・Shift 快走・空白鍵跳・Esc 叫出選單</span><span class="keys-touch">左下搖桿：上下走路、左右轉向，推到底外面是快走<br>其他地方滑動：轉視角</span></button>
+<figure id="map"><figcaption id="mapname"></figcaption><canvas id="mapc" role="img"></canvas><small>街道資料 © OpenStreetMap 貢獻者</small></figure>
+<div id="stick" aria-hidden="true"><i></i></div><button id="jump">跳</button>
+<div id="cross"></div><div id="fps"></div><script>
+{ const fail = window.loadFail = m => { const s = document.getElementById('start'); if (s.classList.contains('ready')) return; s.classList.add('fail'); document.getElementById('st').textContent = m; };
+  addEventListener('error', e => fail(e.message?.includes('WebGL') ? '這台電腦的瀏覽器不支援 WebGL 2，請更新瀏覽器或換用 Chrome' : '載入失敗，請檢查網路後重新整理')); addEventListener('unhandledrejection', () => fail('載入失敗，請檢查網路後重新整理'));
+  if (location.protocol === 'file:') fail('請用本機伺服器開啟，不能直接點兩下檔案（見 README）'); }
+</script><script type="module" src="main.js" onerror="loadFail('載入失敗，請檢查網路後重新整理')"></script></body></html>
